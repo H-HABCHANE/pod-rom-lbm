@@ -84,24 +84,30 @@ class RBFInterp:
 
 
 class GaussianProcess:
-    """Processus gaussien (krigeage) : donne aussi un écart-type de prédiction."""
+    """Processus gaussien (krigeage), un par coefficient POD : chaque coefficient a sa propre
+    longueur de corrélation (les modes d'ordre élevé varient plus vite avec le paramètre).
+    Donne aussi un écart-type de prédiction."""
     name = "processus gaussien"
 
     def fit(self, p, A):
         self.scaler_p = StandardScaler().fit(p[:, None])
         self.a_mean, self.a_std = A.mean(axis=0), A.std(axis=0) + 1e-30
-        # paramètre standardisé : une longueur de corrélation < 0,1 n'aurait pas de sens avec ~10 points
-        kernel = (ConstantKernel(1.0) * RBF(length_scale=1.0, length_scale_bounds=(0.1, 10.0))
-                  + WhiteKernel(1e-6, (1e-10, 1e-1)))
-        self.gp = GaussianProcessRegressor(kernel, n_restarts_optimizer=5, random_state=0)
-        self.gp.fit(self.scaler_p.transform(p[:, None]), (A - self.a_mean) / self.a_std)
+        z = self.scaler_p.transform(p[:, None])
+        self.gps = []
+        for j in range(A.shape[1]):
+            # paramètre standardisé : une longueur de corrélation < 0,1 n'aurait pas de sens avec ~10 points
+            kernel = (ConstantKernel(1.0) * RBF(length_scale=1.0, length_scale_bounds=(0.1, 10.0))
+                      + WhiteKernel(1e-6, (1e-10, 1e-1)))
+            gp = GaussianProcessRegressor(kernel, n_restarts_optimizer=5, random_state=0)
+            self.gps.append(gp.fit(z, (A[:, j] - self.a_mean[j]) / self.a_std[j]))
         return self
 
     def predict(self, p, return_std=False):
-        z, std = self.gp.predict(self.scaler_p.transform(p[:, None]), return_std=True)
-        A = z * self.a_std + self.a_mean
+        z = self.scaler_p.transform(np.asarray(p, dtype=float)[:, None])
+        out = [gp.predict(z, return_std=True) for gp in self.gps]
+        A = np.stack([m for m, _ in out], axis=1) * self.a_std + self.a_mean  # (n_p, k)
         if return_std:
-            return A, std.reshape(len(p), -1) * self.a_std
+            return A, np.stack([s for _, s in out], axis=1) * self.a_std
         return A
 
 
@@ -119,5 +125,6 @@ class Metamodel:
         return self
 
     def predict(self, p):
-        A = np.atleast_2d(self.regressor.predict(np.asarray(p, dtype=float)))
+        p = np.atleast_1d(np.asarray(p, dtype=float))
+        A = np.asarray(self.regressor.predict(p)).reshape(len(p), self.k)  # (n_p, k), même si k = 1
         return self.pod.reconstruct(A.T)

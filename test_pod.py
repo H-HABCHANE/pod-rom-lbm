@@ -55,6 +55,15 @@ class TestMetamodels(unittest.TestCase):
             err = relative_error(X_test, mm.predict(p_test))
             self.assertLess(err.max(), tol, reg.name)
 
+    def test_single_mode(self):
+        p_train = np.linspace(0, 1, 6)
+        X_train = np.stack([(1 + p) * np.sin(np.pi * x) for p in p_train], axis=1)  # rang 1 une fois centré
+        for reg in [LinearInterp(), Polynomial(3), RBFInterp(), GaussianProcess()]:
+            mm = Metamodel(reg, k=1).fit(p_train, X_train)
+            pred = mm.predict([0.3, 0.7])
+            self.assertEqual(pred.shape, (len(x), 2), reg.name)
+            np.testing.assert_allclose(pred[:, 0], 1.3 * np.sin(np.pi * x), atol=1e-3, err_msg=reg.name)
+
     def test_training_points_are_reproduced_by_interpolants(self):
         p_train = np.linspace(0, 1, 6)
         X_train = np.stack([field(p) for p in p_train], axis=1)

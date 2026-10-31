@@ -100,6 +100,8 @@ for name, label in [("mean", "champ moyen"), ("rms", "champ RMS")]:
         print(f"{mm.regressor.name:26s} {100 * loo:16.3f}% {100 * err.mean():16.3f}% {100 * err.max():7.3f}% "
               f"{1e3 * t_fit:11.1f} ms {1e3 * t_pred:8.3f} ms")
         summary.append((label, mm.regressor.name, k_sel, loo, err.mean(), err.max(), t_fit, t_pred, t_sim))
+        if isinstance(mm.regressor, GaussianProcess):
+            t_pred_gp = t_pred
 
     # b1 / b2 : erreur en fonction de k
     fig, ax = plt.subplots(figsize=(6, 3.8))
@@ -142,7 +144,8 @@ for name, label in [("mean", "champ moyen"), ("rms", "champ RMS")]:
     axes[0].imshow(to_image(truth), vmin=vmin, vmax=lim, **kw)
     axes[0].set_title(f"{label}, simulation LBM à Re = {p_te[j]:.0f} ({t_sim:.0f} s)", fontsize=10)
     axes[1].imshow(to_image(pred), vmin=vmin, vmax=lim, **kw)
-    axes[1].set_title(f"métamodèle POD ({k_sel} modes) + processus gaussien (< 1 ms)", fontsize=10)
+    axes[1].set_title(f"métamodèle POD ({k_sel} modes) + processus gaussien ({1e3 * t_pred_gp:.1f} ms)",
+                      fontsize=10)
     err_img = to_image(pred - truth)
     el = np.nanmax(np.abs(err_img))
     axes[2].imshow(err_img, vmin=-el, vmax=el, origin="lower", cmap="RdBu_r")
