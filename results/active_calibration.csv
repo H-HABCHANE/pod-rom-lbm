@@ -1,0 +1,31 @@
+terme_troncature,strategie,n_sim,couverture_1sigma,couverture_2sigma,n_predictions
+avec,hasard,3-5,0.5308,0.7505,1980
+avec,hasard,6-9,0.8000,0.9153,2360
+avec,hasard,10-15,0.7653,0.9388,2940
+avec,remplissage (maximin),3-5,0.6616,0.8404,1980
+avec,remplissage (maximin),6-9,0.9653,0.9987,2360
+avec,remplissage (maximin),10-15,0.9510,0.9986,2940
+avec,incertitude sur le champ,3-5,0.6343,0.8490,1980
+avec,incertitude sur le champ,6-9,0.9725,0.9987,2360
+avec,incertitude sur le champ,10-15,0.8701,0.9993,2940
+avec,fonction U (seuil),3-5,0.5379,0.7495,1980
+avec,fonction U (seuil),6-9,0.7271,0.8390,2360
+avec,fonction U (seuil),10-15,0.7133,0.8643,2940
+avec,valeur de l'information,3-5,0.5631,0.7510,1980
+avec,valeur de l'information,6-9,0.7377,0.8716,2360
+avec,valeur de l'information,10-15,0.7088,0.8680,2940
+sans,hasard,3-5,0.3091,0.5929,1980
+sans,hasard,6-9,0.1682,0.3343,2360
+sans,hasard,10-15,0.0765,0.1551,2940
+sans,remplissage (maximin),3-5,0.4768,0.7707,1980
+sans,remplissage (maximin),6-9,0.3237,0.5716,2360
+sans,remplissage (maximin),10-15,0.0813,0.1895,2940
+sans,incertitude sur le champ,3-5,0.4591,0.7793,1980
+sans,incertitude sur le champ,6-9,0.3347,0.5814,2360
+sans,incertitude sur le champ,10-15,0.1058,0.2000,2940
+sans,fonction U (seuil),3-5,0.2828,0.5601,1980
+sans,fonction U (seuil),6-9,0.1343,0.2403,2360
+sans,fonction U (seuil),10-15,0.0602,0.1228,2940
+sans,valeur de l'information,3-5,0.2818,0.5616,1980
+sans,valeur de l'information,6-9,0.1695,0.3398,2360
+sans,valeur de l'information,10-15,0.0687,0.1293,2940

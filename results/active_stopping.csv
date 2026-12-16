@@ -1,0 +1,11 @@
+terme_troncature,strategie,c_sim,n_sim_moy_a_l_arret,decisions_fausses_a_l_arret,cout_decision_a_l_arret,tirages_arretes_avec_erreur
+avec,hasard,0.1,9.1,0.6,0.6,12/20
+avec,remplissage (maximin),0.1,9.35,0.5,0.5,10/20
+avec,incertitude sur le champ,0.1,10.9,0.75,0.75,15/20
+avec,fonction U (seuil),0.1,4.9,0.15,0.15,3/20
+avec,valeur de l'information,0.1,5.2,0.15,0.15,3/20
+sans,hasard,0.1,5.05,0.3,0.3,6/20
+sans,remplissage (maximin),0.1,6.2,0.15,0.15,3/20
+sans,incertitude sur le champ,0.1,6.3,0.15,0.15,3/20
+sans,fonction U (seuil),0.1,4.2,0.2,0.2,4/20
+sans,valeur de l'information,0.1,4.5,0.15,0.15,3/20

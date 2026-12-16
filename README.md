@@ -22,6 +22,11 @@ Les données viennent de mon solveur Lattice Boltzmann
   d'erreur à Re = 65. Le diagnostic (erreur de *projection* déjà élevée, donc la base POD ne
   contenait pas ce champ) a révélé que l'instabilité n'était pas encore saturée près du seuil de
   détachement. Simulations allongées et contrôle automatique de saturation ajouté : 0,64 %.
+- **Quelles simulations lancer pour décider (partie C)** : choisies par la **valeur de
+  l'information** (baisse attendue du risque bayésien), 5 simulations en moyenne (6 au pire) suffisent pour que les 37
+  décisions à seuil soient justes, alors que les simulations qui rendent le champ le plus précis
+  laissent des erreurs même à 15. **Incertitude recalibrée** : le processus gaussien seul ne
+  couvrait la vérité qu'à 28-48 % à ±2σ (erreur de troncature POD ignorée), 82-96 % après correction.
 
 ![Champ moyen à Re = 125 : simulation, métamodèle et écart](figures/b_mean_comparaison.png)
 
@@ -99,6 +104,94 @@ corrélation. Une première version avec un noyau commun à tous les coefficient
 k augmentait (jusqu'à 9 % d'erreur), car les modes d'ordre élevé imposaient une longueur de
 corrélation trop courte aux modes principaux.
 
+## Partie C : quelles simulations lancer ? Précision contre décision
+
+`active_learning.py`, `active.py`. Une simulation coûte cher : laquelle lancer ensuite ? Celles qui
+rendent le métamodèle le plus **précis** ne sont pas forcément celles qui améliorent le plus une
+**décision** prise à partir de lui.
+
+**Décision étudiée.** Un capteur (ou une structure) est placé dans le sillage, 6 diamètres en aval :
+q(Re) est la fluctuation moyenne de vorticité dans une fenêtre D x D. Pour chaque point de
+fonctionnement Re, on autorise le fonctionnement si q reste sous un seuil s (franchi à Re ≈ 115,5).
+Coûts asymétriques : **autoriser à tort coûte 10, interdire à tort coûte 1**. La décision est la
+décision bayésienne : autoriser seulement si 10 P(q > s) < P(q ≤ s).
+
+**Modèle probabiliste.** q est linéaire en le champ, donc en les coefficients POD : avec un processus
+gaussien par coefficient, q est gaussien, de moyenne et de variance exactes. Là où l'on a déjà simulé,
+q est connu exactement.
+
+**Protocole.** 22 simulations de plus (37 au total, Re = 60 à 150 tous les 2,5), calculées
+à l'avance pour connaître la vérité, mais qu'une stratégie ne voit qu'après les avoir choisies.
+20 tirages de 3 simulations initiales, puis une simulation ajoutée à la fois jusqu'à 15.
+Cinq stratégies :
+
+| Stratégie | Choisit le Re qui… | Orientée |
+|---|---|---|
+| Hasard | au hasard | |
+| Remplissage (maximin) | est le plus loin des simulations faites | précision |
+| Incertitude sur le champ | maximise la variance prédite du champ entier | précision |
+| Fonction U (Echard et al., 2011) | minimise \|μ − s\| / σ | seuil |
+| **Valeur de l'information** | maximise la **baisse attendue du risque bayésien** des 37 décisions | décision |
+
+La valeur de l'information est calculée sans relancer d'apprentissage : à hyperparamètres fixés,
+une simulation en x déplace la moyenne de q en x' d'une gaussienne de variance connue
+(formule de mise à jour du processus gaussien), et l'on intègre le risque sur ce déplacement
+(quadrature de Gauss-Hermite). Deux tests la vérifient : contre un vrai réajustement du processus
+gaussien (variance a posteriori identique à 1e-5 près) et contre une estimation Monte-Carlo.
+
+### Résultat 1 : les meilleures simulations pour la précision ne sont pas les meilleures pour la décision
+
+Moyennes sur 20 tirages (`results/active_summary.csv`) :
+
+| Stratégie | Erreur du champ, 10 simulations | Décisions fausses, 6 simulations | 37 décisions justes à partir de |
+|---|---|---|---|
+| Hasard | 1,0 % | 0,95 | jamais pour certains tirages (0,6 erreur à 15) |
+| Remplissage (maximin) | **0,55 %** | 1,00 | jamais pour certains tirages (0,4 à 15) |
+| Incertitude sur le champ | **0,57 %** | 1,05 | jamais pour certains tirages (0,75 à 15) |
+| Fonction U | 3,1 % | **0** | **4,4 simulations** (pire tirage : 5) |
+| Valeur de l'information | 2,2 % | **0** | **5,0 simulations** (pire tirage : 6) |
+
+![Précision du champ contre qualité de la décision](figures/c1_precision_vs_decision.png)
+
+- Les stratégies orientées décision prennent **les 37 décisions justes en 4 à 6 simulations**,
+  et le restent ; leur champ est **4 à 6 fois moins précis** (2,2 à 3,1 % contre 0,55 % à 10 simulations).
+- Les stratégies orientées précision donnent le meilleur champ, mais ne simulent pas près du seuil :
+  même avec 15 simulations, le modèle ne peut pas y trancher et **refuse par prudence** des points
+  de fonctionnement acceptables (0,4 à 0,75 refus injustifié en moyenne).
+- **Aucune autorisation dangereuse** (coût 10) dans aucun tirage après correction de l'incertitude :
+  toutes les erreurs restantes sont des refus prudents (coût 1).
+
+![Où chaque stratégie simule](figures/c2_choix_des_simulations.png)
+
+### Résultat 2 : l'incertitude du processus gaussien était fausse, et c'est corrigé
+
+Sur les Re non simulés, la vraie valeur de q devrait tomber dans l'intervalle à ±2σ dans 95 % des cas.
+
+| Incertitude de q | ±1σ (68 % attendus) | ±2σ (95 % attendus) |
+|---|---|---|
+| Processus gaussien seul | 14 à 28 % | **28 à 48 %** |
+| + erreur de troncature POD | 67 à 88 % | **82 à 96 %** |
+
+Diagnostic : à partir d'environ 8 simulations, l'erreur sur q (≈ 5,7e-6) vient presque entièrement
+de la **troncature POD** (3 modes), que le processus gaussien ignore ; son propre écart-type tombe
+vers 1e-6. Correction : variance de troncature estimée **sans nouvelle simulation**, en projetant
+chaque champ simulé sur la base POD des autres (leave-one-out), puis ajoutée à celle du processus
+gaussien. Une simulation supplémentaire ne réduit que la seconde.
+
+Limites honnêtes : avec 3 à 5 simulations, l'incertitude reste trop optimiste (75 à 85 % à ±2σ),
+car les hyperparamètres sont mal estimés ; les stratégies orientées décision, qui simulent autour
+du seuil, sont moins bien calibrées loin de lui (82 et 84 % à ±2σ), ce qui ne gêne pas la décision
+mais interdit de réutiliser leur métamodèle pour autre chose.
+
+### Résultat 3 : une règle pour décider si une simulation vaut son coût
+
+Règle : lancer une simulation seulement si sa valeur de l'information dépasse son coût (ici 0,1 dans
+l'unité des pertes, `results/active_stopping.csv`). Avec la stratégie valeur de l'information,
+la règle **s'arrête après 5,2 simulations en moyenne** ; 17 tirages sur 20 ont alors les 37 décisions
+justes, les 3 autres un seul refus prudent. Avec les stratégies orientées précision, elle s'arrête
+plus tard (9 à 11 simulations) et avec plus d'erreurs (10 à 15 tirages sur 20), car leurs
+simulations apportent peu à la décision.
+
 ## Limites et suites
 
 - Un seul paramètre (Re). Le cas réel compte plusieurs paramètres physiques et géométriques :
@@ -106,21 +199,25 @@ corrélation trop courte aux modes principaux.
   (hypercube latin) et plus de simulations.
 - Les champs moyen et RMS sont stationnaires. Prédire l'écoulement instationnaire lui-même
   demanderait de modéliser aussi la phase des oscillations.
-- L'incertitude donnée par le processus gaussien pourrait guider le choix des prochaines
-  simulations à lancer (échantillonnage adaptatif).
+- Partie C : un seul paramètre, une décision à seuil sur une grandeur monotone, une seule fidélité
+  de simulation. Suites naturelles : plusieurs paramètres, simulations **multi-fidélité** (maillage
+  grossier bon marché, co-krigeage) avec un coût par fidélité, et une valeur de l'information non
+  myope (plusieurs simulations à l'avance).
 - Comparaison possible avec des outils dédiés (pSeven, Ansys) ou un réseau de neurones.
 
 ## Reproduire
 
 ```bash
 pip install -r requirements.txt
-python -m unittest -v                 # 6 tests de pod.py sur des champs synthétiques
+python -m unittest -v                 # 14 tests (pod.py, active.py) sur des champs synthétiques
 
-# Données : 15 simulations LBM, environ 20 min sur 4 cœurs
+# Données : 37 simulations LBM (15 pour les parties A et B, 22 de plus pour la partie C),
+# environ 2 min par simulation sur 4 cœurs
 LBM_BIN=/chemin/vers/lbm_v1 ./scripts/run_sweep.sh > data/sweep.log
 python prepare_data.py                # champs moyens et RMS, contrôle de saturation
 python pod_re100.py                   # partie A
 python metamodel.py                   # partie B
+python active_learning.py             # partie C, environ 15 min sur 8 cœurs
 ```
 
 | Fichier | Rôle |
@@ -129,3 +226,6 @@ python metamodel.py                   # partie B
 | `test_pod.py` | Orthonormalité, onde progressive (2 modes), erreur de projection = énergie écartée, prédictions |
 | `prepare_data.py` | Champs moyens et RMS, nombre de Strouhal, contrôle de saturation |
 | `pod_re100.py`, `metamodel.py` | Parties A et B : tableaux dans `results/`, figures dans `figures/` |
+| `active.py` | Partie C : grandeur de décision, risque bayésien, variance de troncature, valeur de l'information, 5 stratégies |
+| `test_active.py` | Mise à jour a posteriori contre réajustement, valeur de l'information contre Monte-Carlo, troncature |
+| `active_learning.py` | Partie C : expérience, `results/active_*.csv`, figures `c*` |

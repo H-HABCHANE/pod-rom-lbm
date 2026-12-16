@@ -1,0 +1,6 @@
+strategie,erreur_champ_n6,erreur_champ_n10,decisions_fausses_n5,decisions_fausses_n6,cout_n5,cout_n6,n_sim_pour_37_decisions_justes_moy,n_sim_pour_37_decisions_justes_max
+hasard,0.02046,0.01005,1.150,0.950,1.150,0.950,nan,nan
+remplissage (maximin),0.01110,0.00546,1.550,1.000,1.550,1.000,nan,nan
+incertitude sur le champ,0.01130,0.00570,2.050,1.050,2.050,1.050,nan,nan
+fonction U (seuil),0.03900,0.03087,0.000,0.000,0.000,0.000,4.40,5
+valeur de l'information,0.03171,0.02233,0.400,0.000,0.400,0.000,5.00,6

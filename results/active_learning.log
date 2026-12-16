@@ -1,0 +1,32 @@
+q de 0.00215 à 0.00389 ; seuil 0.0032 franchi à Re = 115.5
+q de 0.00215 à 0.00389 ; seuil 0.0032 franchi à Re = 115.5
+
+=== incertitude de q avec terme de troncature POD ===
+hasard                     champ n=6 2.05 %, n=10 1.01 % ; décisions fausses n=5 1.15, n=6 0.95 ; 37 décisions justes dès nan simulations (pire nan)
+remplissage (maximin)      champ n=6 1.11 %, n=10 0.55 % ; décisions fausses n=5 1.55, n=6 1.00 ; 37 décisions justes dès nan simulations (pire nan)
+incertitude sur le champ   champ n=6 1.13 %, n=10 0.57 % ; décisions fausses n=5 2.05, n=6 1.05 ; 37 décisions justes dès nan simulations (pire nan)
+fonction U (seuil)         champ n=6 3.90 %, n=10 3.09 % ; décisions fausses n=5 0.00, n=6 0.00 ; 37 décisions justes dès 4.4 simulations (pire 5)
+valeur de l'information    champ n=6 3.17 %, n=10 2.23 % ; décisions fausses n=5 0.40, n=6 0.00 ; 37 décisions justes dès 5.0 simulations (pire 6)
+calibration hasard                     |z|<=1  71 % (68 attendu), |z|<=2  88 % (95 attendu)
+calibration remplissage (maximin)      |z|<=1  88 % (68 attendu), |z|<=2  96 % (95 attendu)
+calibration incertitude sur le champ   |z|<=1  84 % (68 attendu), |z|<=2  96 % (95 attendu)
+calibration fonction U (seuil)         |z|<=1  67 % (68 attendu), |z|<=2  82 % (95 attendu)
+calibration valeur de l'information    |z|<=1  68 % (68 attendu), |z|<=2  84 % (95 attendu)
+arrêt hasard                     après 9.1 simulations, 0.60 décisions fausses, 12/20 tirages arrêtés avec au moins une erreur
+arrêt remplissage (maximin)      après 9.3 simulations, 0.50 décisions fausses, 10/20 tirages arrêtés avec au moins une erreur
+arrêt incertitude sur le champ   après 10.9 simulations, 0.75 décisions fausses, 15/20 tirages arrêtés avec au moins une erreur
+arrêt fonction U (seuil)         après 4.9 simulations, 0.15 décisions fausses, 3/20 tirages arrêtés avec au moins une erreur
+arrêt valeur de l'information    après 5.2 simulations, 0.15 décisions fausses, 3/20 tirages arrêtés avec au moins une erreur
+
+=== incertitude de q sans terme de troncature POD ===
+calibration hasard                     |z|<=1  17 % (68 attendu), |z|<=2  33 % (95 attendu)
+calibration remplissage (maximin)      |z|<=1  27 % (68 attendu), |z|<=2  47 % (95 attendu)
+calibration incertitude sur le champ   |z|<=1  28 % (68 attendu), |z|<=2  48 % (95 attendu)
+calibration fonction U (seuil)         |z|<=1  14 % (68 attendu), |z|<=2  28 % (95 attendu)
+calibration valeur de l'information    |z|<=1  16 % (68 attendu), |z|<=2  32 % (95 attendu)
+arrêt hasard                     après 5.0 simulations, 0.30 décisions fausses, 6/20 tirages arrêtés avec au moins une erreur
+arrêt remplissage (maximin)      après 6.2 simulations, 0.15 décisions fausses, 3/20 tirages arrêtés avec au moins une erreur
+arrêt incertitude sur le champ   après 6.3 simulations, 0.15 décisions fausses, 3/20 tirages arrêtés avec au moins une erreur
+arrêt fonction U (seuil)         après 4.2 simulations, 0.20 décisions fausses, 4/20 tirages arrêtés avec au moins une erreur
+arrêt valeur de l'information    après 4.5 simulations, 0.15 décisions fausses, 3/20 tirages arrêtés avec au moins une erreur
+terminé en 867 s

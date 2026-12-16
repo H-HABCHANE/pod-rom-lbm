@@ -28,7 +28,7 @@ re_all, solid = d["re"], d["solid"]
 fluid = ~solid.ravel()
 ny, nx = solid.shape
 train = np.isin(re_all, np.arange(60, 151, 10))
-test = ~train
+test = np.isin(re_all, [65, 85, 105, 125, 145])  # les autres Re servent à active_learning.py
 p_tr, p_te = re_all[train], re_all[test]
 print("Re entraînement :", p_tr.astype(int), " Re test :", p_te.astype(int))
 
