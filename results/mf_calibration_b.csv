@@ -1,0 +1,3 @@
+methode,couverture_1sigma,couverture_2sigma,n_predictions
+fine seule,0.2979,0.5616,3780
+multi-fidélité,0.3685,0.6024,8968

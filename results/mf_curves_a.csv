@@ -1,0 +1,23 @@
+methode,budget,decisions_fausses_moy,cout_decision_moy,n_fines_moy,n_grossieres_moy,tirages_sans_erreur
+fine seule,3.0,2.85,2.85,3,0,11/20
+fine seule,3.5,2.85,2.85,3,0,11/20
+fine seule,4.0,1.4,1.4,4,0,18/20
+fine seule,4.5,1.4,1.4,4,0,18/20
+fine seule,5.0,0.65,0.65,5,0,18/20
+fine seule,5.5,0.65,0.65,5,0,18/20
+fine seule,6.0,0.05,0.05,6,0,19/20
+fine seule,6.5,0.05,0.05,6,0,19/20
+fine seule,7.0,0.05,0.05,7,0,19/20
+fine seule,7.5,0.05,0.05,7,0,19/20
+fine seule,8.0,0,0,8,0,20/20
+multi-fidélité,3.0,3.2,3.2,3,3,11/20
+multi-fidélité,3.5,0.05,0.05,3,3.8,19/20
+multi-fidélité,4.0,0.05,0.05,3,3.85,19/20
+multi-fidélité,4.5,0,0,3.95,4.05,20/20
+multi-fidélité,5.0,0,0,4,4.15,20/20
+multi-fidélité,5.5,0,0,4.85,4.25,20/20
+multi-fidélité,6.0,0,0,5,4.3,20/20
+multi-fidélité,6.5,0,0,5.8,4.3,20/20
+multi-fidélité,7.0,0,0,6,4.4,20/20
+multi-fidélité,7.5,0,0,6.8,5.3,20/20
+multi-fidélité,8.0,0,0,7,10,20/20

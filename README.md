@@ -27,6 +27,9 @@ Les données viennent de mon solveur Lattice Boltzmann
   décisions à seuil soient justes, alors que les simulations qui rendent le champ le plus précis
   laissent des erreurs même à 15. **Incertitude recalibrée** : le processus gaussien seul ne
   couvrait la vérité qu'à 28-48 % à ±2σ (erreur de troncature POD ignorée), 82-96 % après correction.
+- **Multi-fidélité (partie D)** : en mêlant des simulations sur maillage grossier (10 fois moins
+  chères, biaisées de 3 à 12 %) aux simulations fines par co-krigeage, le coût des décisions est
+  divisé par 2 à 6 à budget égal (capteur en cloche) ; limite mesurée : incertitude trop optimiste avec peu de points fins.
 
 ![Champ moyen à Re = 125 : simulation, métamodèle et écart](figures/b_mean_comparaison.png)
 
@@ -192,6 +195,60 @@ justes, les 3 autres un seul refus prudent. Avec les stratégies orientées pré
 plus tard (9 à 11 simulations) et avec plus d'erreurs (10 à 15 tirages sur 20), car leurs
 simulations apportent peu à la décision.
 
+## Partie D : simulation fine ou grossière ? Multi-fidélité
+
+`multifidelity_learning.py`, `multifidelity.py`. Les 37 Re sont aussi simulés sur un maillage
+**2 fois plus grossier** (D = 12, même durée physique) : **coût 0,096** d'une simulation fine
+(8,0 s contre 83 s, mesurés seuls sur 4 cœurs). La basse fidélité est biaisée : Strouhal plus bas,
+q surestimée de 3,5 % (capteur A) à 11,5 % (capteur B).
+
+**Modèle.** Co-krigeage autorégressif de Kennedy et O'Hagan (2000) :
+q_fine(Re) = ρ q_grossière(Re) + δ(Re), deux processus gaussiens indépendants (plus un terme
+constant dans δ pour le décalage entre fidélités). Toutes les observations forment un seul
+processus gaussien, donc la valeur de l'information d'une simulation **fine ou grossière** pas encore
+lancée se calcule par la même formule qu'en partie C. Ici q est modélisée directement, sans POD.
+
+**Acquisition.** À chaque étape : le Re **et la fidélité** qui maximisent la **valeur de
+l'information par unité de coût**. Référence : la même stratégie avec des simulations fines seules.
+20 tirages de 3 simulations fines initiales (identiques pour les deux méthodes), jusqu'à un coût de 8.
+
+**Deux capteurs**, à 6 D en aval : A sur l'axe (celui de la partie C, q presque linéaire en Re),
+B à 1,5 D de l'axe dans la couche cisaillée (q passe par un maximum vers Re = 92 : le seuil est
+franchi deux fois, la zone interdite est un intervalle).
+
+Coût réel des 37 décisions (C_FA = 10, C_FF = 1), moyenne sur 20 tirages (`results/mf_curves_*.csv`) :
+
+| Budget (en simulations fines) | A : fine seule | A : multi-fidélité | B : fine seule | B : multi-fidélité |
+|---|---|---|---|---|
+| 4 | 1,40 | **0,05** | 18,6 | **3,2** |
+| 5 | 0,65 | **0** (20/20 tirages justes) | 7,0 | **2,3** |
+| 6 | 0,05 | **0** | 1,9 | **0,95** |
+| 8 | 0 | 0 | 0,9 | **0,2** |
+| *37 grossières seules (coût 3,5)* | *2* | | *17* | |
+
+![Capteur B : coût des décisions selon le budget](figures/d1_decision_capteur_b.png)
+![Capteur B : où et à quelle fidélité](figures/d2_choix_fidelite_capteur_b.png)
+
+- **La basse fidélité seule décide mal** (17 erreurs sur 37 pour le capteur B, à cause du biais),
+  mais **combinée à quelques simulations fines elle divise le coût des décisions par 2 à 6** à budget
+  égal sur le capteur B, et l'annule dès un budget de 5 sur le capteur A. La stratégie apprend la **forme** de q avec des simulations grossières bon marché et place les
+  simulations **fines près des franchissements du seuil** (figure ci-dessus).
+- **Autorisations dangereuses** (coût 10), capteur B, budget 4 : 1,30 par tirage en fine seule
+  contre 0,05 en multi-fidélité ; aucune au-delà d'un budget de 6 en multi-fidélité.
+- ρ estimé : 0,961 ± 0,006 (A), 1,10 ± 0,05 (B), sur les écarts à la moyenne.
+- Les simulations restent nécessaires : à budget 6, la multi-fidélité laisse encore 0,95 refus
+  injustifié en moyenne sur B (13 tirages sur 20 avec au moins une erreur).
+
+**Limite principale : incertitude trop optimiste.** Avec 3 à 8 simulations fines, les processus
+gaussiens scalaires ajustés par maximum de vraisemblance ne couvrent la vérité à ±2σ que dans 35 à
+60 % des cas (`results/mf_calibration_*.csv`). La règle d'arrêt « valeur de l'information > coût »
+s'arrête donc trop tôt : sur B, la multi-fidélité s'arrête après un coût de 3,9 avec encore 2,3
+décisions fausses en moyenne (17 tirages sur 20). En partie C, l'incertitude a pu être corrigée
+(troncature POD) ; ici, la piste est de ne plus fixer les hyperparamètres à leur maximum de
+vraisemblance (loi a priori, marginalisation ou loi de Student). Un problème a été corrigé en
+route : un décalage constant entre fidélités, mal modélisé, faisait trouver ρ = 1,2 au lieu de 2 sur
+un cas test ; terme constant et départs d'optimisation informés l'ont réglé (`test_mf.py`).
+
 ## Limites et suites
 
 - Un seul paramètre (Re). Le cas réel compte plusieurs paramètres physiques et géométriques :
@@ -199,17 +256,16 @@ simulations apportent peu à la décision.
   (hypercube latin) et plus de simulations.
 - Les champs moyen et RMS sont stationnaires. Prédire l'écoulement instationnaire lui-même
   demanderait de modéliser aussi la phase des oscillations.
-- Partie C : un seul paramètre, une décision à seuil sur une grandeur monotone, une seule fidélité
-  de simulation. Suites naturelles : plusieurs paramètres, simulations **multi-fidélité** (maillage
-  grossier bon marché, co-krigeage) avec un coût par fidélité, et une valeur de l'information non
-  myope (plusieurs simulations à l'avance).
+- Parties C et D : un seul paramètre, deux fidélités, une valeur de l'information myope (une
+  simulation à l'avance). Suites : plusieurs paramètres, incertitude des hyperparamètres (partie D),
+  acquisition non myope, et apprentissage orienté décision du modèle lui-même (decision-focused learning).
 - Comparaison possible avec des outils dédiés (pSeven, Ansys) ou un réseau de neurones.
 
 ## Reproduire
 
 ```bash
 pip install -r requirements.txt
-python -m unittest -v                 # 14 tests (pod.py, active.py) sur des champs synthétiques
+python -m unittest -v                 # 18 tests (pod.py, active.py, multifidelity.py) sur des cas synthétiques
 
 # Données : 37 simulations LBM (15 pour les parties A et B, 22 de plus pour la partie C),
 # environ 2 min par simulation sur 4 cœurs
@@ -218,6 +274,9 @@ python prepare_data.py                # champs moyens et RMS, contrôle de satur
 python pod_re100.py                   # partie A
 python metamodel.py                   # partie B
 python active_learning.py             # partie C, environ 15 min sur 8 cœurs
+./scripts/run_sweep_lf.sh > data/sweep_lf.log   # 37 simulations grossières, environ 5 min
+python prepare_data.py                # ajoute data/fields_lf.npz
+python multifidelity_learning.py      # partie D, environ 4 min sur 8 cœurs
 ```
 
 | Fichier | Rôle |
@@ -229,3 +288,6 @@ python active_learning.py             # partie C, environ 15 min sur 8 cœurs
 | `active.py` | Partie C : grandeur de décision, risque bayésien, variance de troncature, valeur de l'information, 5 stratégies |
 | `test_active.py` | Mise à jour a posteriori contre réajustement, valeur de l'information contre Monte-Carlo, troncature |
 | `active_learning.py` | Partie C : expérience, `results/active_*.csv`, figures `c*` |
+| `multifidelity.py` | Partie D : co-krigeage de Kennedy-O'Hagan, valeur de l'information par fidélité |
+| `test_mf.py` | ρ retrouvé, interpolation des points fins, mise à jour a posteriori contre réajustement (deux fidélités) |
+| `multifidelity_learning.py`, `scripts/run_sweep_lf.sh` | Partie D : simulations grossières, expérience, `results/mf_*.csv`, figures `d*` |

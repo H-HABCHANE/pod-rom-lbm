@@ -1,0 +1,35 @@
+
+=== capteur A ===
+q fine de 0.00215 à 0.00389, grossière / fine = 1.035 en moyenne ; coût d'une grossière = 0.096 fine ; 14 Re interdits sur 37
+décider sur les 37 simulations grossières seules (coût 3.54) : 2 décisions fausses, coût 2
+fine seule      budget 4 : 1.40 décisions fausses (coût 1.40), 18/20 tirages sans erreur, 4.0 fines + 0.0 grossières
+fine seule      budget 5 : 0.65 décisions fausses (coût 0.65), 18/20 tirages sans erreur, 5.0 fines + 0.0 grossières
+fine seule      budget 6 : 0.05 décisions fausses (coût 0.05), 19/20 tirages sans erreur, 6.0 fines + 0.0 grossières
+fine seule      budget 8 : 0.00 décisions fausses (coût 0.00), 20/20 tirages sans erreur, 8.0 fines + 0.0 grossières
+multi-fidélité  budget 4 : 0.05 décisions fausses (coût 0.05), 19/20 tirages sans erreur, 3.0 fines + 3.9 grossières
+multi-fidélité  budget 5 : 0.00 décisions fausses (coût 0.00), 20/20 tirages sans erreur, 4.0 fines + 4.2 grossières
+multi-fidélité  budget 6 : 0.00 décisions fausses (coût 0.00), 20/20 tirages sans erreur, 5.0 fines + 4.3 grossières
+multi-fidélité  budget 8 : 0.00 décisions fausses (coût 0.00), 20/20 tirages sans erreur, 7.0 fines + 10.0 grossières
+calibration fine seule      |z|<=1 18 % (68), |z|<=2 35 % (95)
+calibration multi-fidélité  |z|<=1 36 % (68), |z|<=2 59 % (95)
+arrêt fine seule      coût 3.60, 1.15 décisions fausses, 1/20 tirages avec erreur, 3.6 fines + 0.0 grossières
+arrêt multi-fidélité  coût 3.60, 0.00 décisions fausses, 0/20 tirages avec erreur, 3.2 fines + 3.7 grossières
+rho estimé (fin de budget) : 0.961 ± 0.006
+
+=== capteur B ===
+q fine de 0.00079 à 0.00103, grossière / fine = 1.115 en moyenne ; coût d'une grossière = 0.096 fine ; 18 Re interdits sur 37
+décider sur les 37 simulations grossières seules (coût 3.54) : 17 décisions fausses, coût 17
+fine seule      budget 4 : 6.85 décisions fausses (coût 18.55), 0/20 tirages sans erreur, 4.0 fines + 0.0 grossières
+fine seule      budget 5 : 5.65 décisions fausses (coût 7.00), 3/20 tirages sans erreur, 5.0 fines + 0.0 grossières
+fine seule      budget 6 : 1.45 décisions fausses (coût 1.90), 10/20 tirages sans erreur, 6.0 fines + 0.0 grossières
+fine seule      budget 8 : 0.45 décisions fausses (coût 0.90), 14/20 tirages sans erreur, 8.0 fines + 0.0 grossières
+multi-fidélité  budget 4 : 2.70 décisions fausses (coût 3.15), 3/20 tirages sans erreur, 3.0 fines + 7.9 grossières
+multi-fidélité  budget 5 : 1.80 décisions fausses (coût 2.25), 3/20 tirages sans erreur, 3.9 fines + 8.4 grossières
+multi-fidélité  budget 6 : 0.95 décisions fausses (coût 0.95), 7/20 tirages sans erreur, 4.8 fines + 8.9 grossières
+multi-fidélité  budget 8 : 0.20 décisions fausses (coût 0.20), 16/20 tirages sans erreur, 6.8 fines + 12.0 grossières
+calibration fine seule      |z|<=1 30 % (68), |z|<=2 56 % (95)
+calibration multi-fidélité  |z|<=1 37 % (68), |z|<=2 60 % (95)
+arrêt fine seule      coût 6.85, 0.95 décisions fausses, 7/20 tirages avec erreur, 6.8 fines + 0.0 grossières
+arrêt multi-fidélité  coût 3.93, 2.30 décisions fausses, 17/20 tirages avec erreur, 3.3 fines + 6.6 grossières
+rho estimé (fin de budget) : 1.104 ± 0.049
+terminé en 199 s
