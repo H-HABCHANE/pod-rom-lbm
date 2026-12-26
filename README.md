@@ -31,6 +31,11 @@ Les données viennent de mon solveur Lattice Boltzmann
   chères, biaisées de 3 à 12 %) aux simulations fines par co-krigeage, le coût des décisions est
   divisé par 2 à 6 à budget égal (capteur en cloche) ; limite mesurée : incertitude trop optimiste avec peu de points fins.
 
+- **Thermique 3D et problème inverse (partie E)** : retrouver le flux de chaleur reçu par une paroi à partir de
+  12 thermocouples bruités. Éléments finis 3D réduits par POD-Galerkin : 0,08 s au lieu de plus de 70 s, 0,02 à 0,07 K
+  d'écart aux capteurs. Sur 40 essais virtuels : **8 % d'erreur sur le flux**, et le vrai flux est dans l'intervalle à
+  90 % dans 94 % des cas. Un modèle trop réduit (10 modes) n'y est que dans 8 % des cas si son erreur est ignorée.
+
 ![Champ moyen à Re = 125 : simulation, métamodèle et écart](figures/b_mean_comparaison.png)
 
 ## Démarche
@@ -249,6 +254,64 @@ vraisemblance (loi a priori, marginalisation ou loi de Student). Un problème a 
 route : un décalage constant entre fidélités, mal modélisé, faisait trouver ρ = 1,2 au lieu de 2 sur
 un cas test ; terme constant et départs d'optimisation informés l'ont réglé (`test_mf.py`).
 
+### Partie E : thermique 3D réduite et problème inverse
+
+**Question.** Une protection isolante reçoit un flux inconnu q(x, y, t). On ne mesure que la température côté froid, avec
+12 thermocouples (bruit 0,5 K). Quel était le flux, et avec quelle incertitude ?
+
+**Modèle complet** (`thermique.py`). Plaque de 10 x 10 cm : 4 mm de protection, 4 mm de métal, un raidisseur, échange
+avec l'air. Éléments finis P1 sur tétraèdres (23 083 noeuds), BDF2 en temps, 120 pas. Vérifications : mur à deux couches
+exact à 1e-10 près, ordre 2 sur un mode 3D, bilan d'énergie.
+
+**Modèle réduit.** Projection de Galerkin sur des modes POD, appris avec 9 couples (kp, h) : conductivité de la protection
+et coefficient d'échange. Les matrices sont affines en kp et h : aucun retour au maillage n'est nécessaire.
+
+| Modes | Écart aux capteurs, 3 points de validation | Hors domaine (kp = 0,6, h = 120) |
+|---|---|---|
+| 10 | 32 K | 33 K |
+| 50 | 1,8 K | 2,7 K |
+| 100 | 0,43 K | 2,3 K |
+| 200 | **0,04 K** | 0,19 K |
+
+Pour les 50 réponses utiles à l'inversion, sur un coeur : 72 à 106 s pour le modèle complet, 0,08 s avec 200 modes.
+
+**Inversion** (`inverse.py`). Pour (kp, h) fixés, le flux a une loi a posteriori gaussienne exacte ; (kp, h) est intégré
+sur une grille. Les mesures virtuelles viennent d'un maillage plus fin (74 542 noeuds), d'un pas de temps plus court et
+d'une tache chaude gaussienne que l'espace cherché ne contient pas.
+
+**L'ambiguïté trouvée au réglage.** Avec kp inconnu, l'erreur sur kp atteignait 34 %, alors que le flux était juste dès
+que kp et h étaient donnés : une protection moins conductrice et un chauffage plus précoce donnent presque les mêmes
+températures. D'où deux étapes : un essai à flux connu identifie kp, puis on cherche le flux, h restant inconnu.
+
+Résultats sur 40 essais virtuels, méthode figée avant (commit `4a3358f`), réglage sur 6 autres essais :
+
+| Méthode | Modes | Erreur sur le flux | Flux réel dans l'intervalle à 90 % | Erreur sur kp |
+|---|---|---|---|---|
+| kp et h supposés au milieu | 200 | 10,7 % | 65 % | 16,4 % |
+| kp et h libres, sans caractérisation | 200 | 15,0 % | 68 % | 18,7 % |
+| caractérisation puis flux | 10 | 64,8 % | **8 %** | 82,7 % |
+| idem, erreur du modèle réduit prise en compte | 10 | 24,8 % | 97 % | 2,6 % |
+| caractérisation puis flux | 50 | 9,2 % | 85 % | 3,4 % |
+| idem, erreur du modèle réduit prise en compte | 50 | **8,2 %** | 95 % | 0,5 % |
+| caractérisation puis flux | 200 | **8,1 %** | 94 % | 0,3 % |
+
+![Erreur du modèle réduit et fiabilité des intervalles](figures/e1_modes.png)
+
+L'erreur du petit modèle réduit est estimée contre le plus grand, sans calcul complet de plus, puis ajoutée au bruit.
+50 modes suffisent alors ; sans elle, le résultat est faux et se dit précis.
+
+![Flux réel et flux retrouvé, essai d'erreur médiane](figures/e2_flux_retrouve.png)
+
+**Limites de la partie E**
+
+- Tout est simulé : pas de mesure réelle, propriétés de matériaux supposées.
+- La couverture est une moyenne. Quatre essais sur 40 sont sous 80 %, le pire à 60 %.
+- L'intervalle sur kp est trop étroit : à 200 modes il contient la vraie valeur 55 fois sur 100, pas 90. L'écart de
+  maillage (jusqu'à 0,8 K) n'est pas compté dans l'incertitude.
+- Les dernières secondes sont mal connues : la chaleur n'a pas encore traversé la protection.
+- Problème linéaire. Des propriétés dépendant de la température, le rayonnement ou l'ablation demanderaient une
+  hyper-réduction.
+
 ## Limites et suites
 
 - Un seul paramètre (Re). Le cas réel compte plusieurs paramètres physiques et géométriques :
@@ -265,7 +328,7 @@ un cas test ; terme constant et départs d'optimisation informés l'ont réglé 
 
 ```bash
 pip install -r requirements.txt
-python -m unittest -v                 # 18 tests (pod.py, active.py, multifidelity.py) sur des cas synthétiques
+python -m unittest -v                 # 29 tests, sur des cas à réponse connue
 
 # Données : 37 simulations LBM (15 pour les parties A et B, 22 de plus pour la partie C),
 # environ 2 min par simulation sur 4 cœurs
@@ -277,6 +340,11 @@ python active_learning.py             # partie C, environ 15 min sur 8 cœurs
 ./scripts/run_sweep_lf.sh > data/sweep_lf.log   # 37 simulations grossières, environ 5 min
 python prepare_data.py                # ajoute data/fields_lf.npz
 python multifidelity_learning.py      # partie D, environ 4 min sur 8 cœurs
+
+# Partie E, indépendante des simulations LBM : environ 1 h sur 3 cœurs
+export OMP_NUM_THREADS=1
+for etape in complet mesures reduit inverse "inverse --final"; do python thermique_inverse.py $etape; done
+python figures_thermique.py
 ```
 
 | Fichier | Rôle |
@@ -291,3 +359,6 @@ python multifidelity_learning.py      # partie D, environ 4 min sur 8 cœurs
 | `multifidelity.py` | Partie D : co-krigeage de Kennedy-O'Hagan, valeur de l'information par fidélité |
 | `test_mf.py` | ρ retrouvé, interpolation des points fins, mise à jour a posteriori contre réajustement (deux fidélités) |
 | `multifidelity_learning.py`, `scripts/run_sweep_lf.sh` | Partie D : simulations grossières, expérience, `results/mf_*.csv`, figures `d*` |
+| `thermique.py`, `test_thermique.py` | Partie E : éléments finis 3D, BDF2, modèle réduit POD-Galerkin ; solutions exactes et bilans |
+| `inverse.py`, `test_inverse.py` | Partie E : flux et paramètres à partir des capteurs, avec incertitude ; formules directes |
+| `thermique_inverse.py`, `figures_thermique.py` | Partie E : expérience, `results/thermique_*.csv`, figures `e*` |

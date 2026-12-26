@@ -46,7 +46,7 @@ class TestInverse(unittest.TestCase):
         np.testing.assert_allclose(sd**2, w @ (np.array(vs) + (np.array(ms) - mu) ** 2), rtol=1e-4)
 
     def test_identification_a_flux_connu(self):
-        """Petit modèle à deux paramètres : l'estimation retrouve les vraies valeurs, à l'incertitude annoncée près."""
+        """Petit modèle à deux paramètres : estimation juste, à l'incertitude annoncée près."""
         t = np.arange(1, 61) * 2.0
 
         def modele(th):
